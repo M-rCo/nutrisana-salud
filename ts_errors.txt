@@ -1,0 +1,14 @@
+﻿prisma.config.ts(4,30): error TS2307: Cannot find module 'prisma/config' or its corresponding type declarations.
+src/components/ReportePDF.tsx(34,24): error TS2339: Property 'ultimas_metricas' does not exist on type 'Paciente'.
+src/components/ReportePDF.tsx(121,94): error TS2339: Property 'ultimas_metricas' does not exist on type 'Paciente'.
+src/components/ReportePDF.tsx(125,94): error TS2339: Property 'ultimas_metricas' does not exist on type 'Paciente'.
+src/data/mockPatientsData.ts(8,5): error TS2353: Object literal may only specify known properties, and 'ultima_cita' does not exist in type 'Paciente'.
+src/data/mockPatientsData.ts(46,5): error TS2353: Object literal may only specify known properties, and 'ultima_cita' does not exist in type 'Paciente'.
+src/data/mockPatientsData.ts(84,5): error TS2353: Object literal may only specify known properties, and 'ultima_cita' does not exist in type 'Paciente'.
+src/data/mockPatientsData.ts(121,5): error TS2353: Object literal may only specify known properties, and 'ultima_cita' does not exist in type 'Paciente'.
+src/data/mockPatientsData.ts(151,5): error TS2353: Object literal may only specify known properties, and 'ultima_cita' does not exist in type 'Paciente'.
+src/data/mockPatientsData.ts(180,5): error TS2353: Object literal may only specify known properties, and 'ultima_cita' does not exist in type 'Paciente'.
+src/lib/clinicalGuardrails.ts(15,34): error TS2339: Property 'ultimas_metricas' does not exist on type 'Paciente'.
+src/lib/clinicalGuardrails.ts(16,34): error TS2339: Property 'ultimas_metricas' does not exist on type 'Paciente'.
+src/services/dietEngineValidator.ts(60,54): error TS2339: Property 'ultimas_metricas' does not exist on type 'Paciente'.
+src/services/dietEngineValidator.ts(61,69): error TS2339: Property 'ultimas_metricas' does not exist on type 'Paciente'.

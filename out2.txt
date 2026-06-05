@@ -1,0 +1,2 @@
+--- Iniciando inserción transaccional de Marco Quispe ---
+Marco creado con éxito relacional 27b3f5dc-5e2e-4d0e-bf8c-4aae3860075c

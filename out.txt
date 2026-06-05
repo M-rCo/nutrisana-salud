@@ -1,0 +1,39 @@
+--- Iniciando inserción transaccional ---
+FAIL CRÍTICO en la autopsia relacional: PrismaClientValidationError: 
+Invalid `tx.cita.create()` invocation in
+C:\Users\marco\Desktop\Prueba\nutrisana-salud\prisma\test-registro.ts:64:41
+
+  61 const citaData = citas.create;
+  62 const { evolucion, ...restoCitaData } = citaData;
+  63 
+→ 64 const nuevaCita = await tx.cita.create({
+       data: {
+         nutricionista: {
+           connect: {
+             email: "magaly.antinori@email.com"
+           }
+         },
+         sede: "VIRTUAL",
+         tipoCita: "PRIMERA VEZ",
+         estado: "COMPLETADA",
+         fechaHora: "2026-03-27T23:34:56.378Z",
+         pacienteId: "f5c6eb68-755d-4e1c-b28d-b875f894e133",
+     +   paciente: {
+     +     create: PacienteCreateWithoutCitasInput | PacienteUncheckedCreateWithoutCitasInput,
+     +     connectOrCreate: PacienteCreateOrConnectWithoutCitasInput,
+     +     connect: PacienteWhereUniqueInput
+     +   }
+       }
+     })
+
+Argument `paciente` is missing.
+    at wn (C:\Users\marco\Desktop\Prueba\nutrisana-salud\node_modules\@prisma\client\runtime\library.js:29:1363)
+    at $n.handleRequestError (C:\Users\marco\Desktop\Prueba\nutrisana-salud\node_modules\@prisma\client\runtime\library.js:121:6958)
+    at $n.handleAndLogRequestError (C:\Users\marco\Desktop\Prueba\nutrisana-salud\node_modules\@prisma\client\runtime\library.js:121:6623)
+    at $n.request (C:\Users\marco\Desktop\Prueba\nutrisana-salud\node_modules\@prisma\client\runtime\library.js:121:6307)
+    at async l (C:\Users\marco\Desktop\Prueba\nutrisana-salud\node_modules\@prisma\client\runtime\library.js:130:9633)
+    at async <anonymous> (C:\Users\marco\Desktop\Prueba\nutrisana-salud\prisma\test-registro.ts:64:27)
+    at async Proxy._transactionWithCallback (C:\Users\marco\Desktop\Prueba\nutrisana-salud\node_modules\@prisma\client\runtime\library.js:130:8000)
+    at async main (C:\Users\marco\Desktop\Prueba\nutrisana-salud\prisma\test-registro.ts:55:23) {
+  clientVersion: '5.22.0'
+}

@@ -1,0 +1,432 @@
+// schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ==========================================
+// 1. ROLES Y SEDES (ESTRUCTURA ORGANIZACIONAL)
+// ==========================================
+
+enum RolUsuario {
+  ADMIN
+  NUTRICIONISTA
+}
+
+enum Sede {
+  SAN_BORJA
+  SAN_MIGUEL
+  LOS_OLIVOS
+  VIRTUAL
+}
+
+model Usuario {
+  id                 String            @id @default(uuid())
+  email              String            @unique
+  nombre             String
+  contrasena         String?
+  rol                RolUsuario        @default(NUTRICIONISTA)
+  isActive           Boolean           @default(true)
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  // Relaciones
+  pacientesAsignados      Paciente[]          @relation("NutricionistaPacientes")
+  citasAtendidas          Cita[]              @relation("NutricionistaCitas")
+  planesCreados           PlanNutricional[]
+  plantillasDietasCreadas PlantillaDieta[]    // <-- Relación añadida para las plantillas
+
+  // Módulo EFCA
+  efcaTokensEmitidos      EfcaToken[]         @relation("NutricionistaEfcaTokens")
+}
+
+// ==========================================
+// 2. NÚCLEO DEL PACIENTE E HISTORIAL ESTÁTICO
+// ==========================================
+
+model Paciente {
+  id              String            @id @default(uuid())
+  nutricionistaId String?
+  nombre          String
+  email           String?           @unique
+  telefono        String?
+  fechaNacimiento DateTime
+  sexo            String
+  tallaCm         Float             // Dato estructural estático central (ej. 175.0)
+  sedePrimaria    Sede              @default(VIRTUAL)
+  dni             String?           @unique
+  estado          String            @default("ACTIVO")
+  planAdquirido   String?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  nivelActividad     NivelActividad? @default(SEDENTARIO)
+  redFlags           Json?
+  prescripciones     PrescripcionFinal[]
+
+  // Relaciones
+  nutricionista   Usuario?          @relation("NutricionistaPacientes", fields: [nutricionistaId], references: [id])
+  anamnesis       Anamnesis?        // 1:1
+  documentos      Documento[]       // 1:N
+  evoluciones     EvolucionClinica[] // 1:N
+  citas           Cita[]            // 1:N
+  planes          PlanNutricional[] // 1:N
+
+  // Módulo EFCA
+  efcaTokens      EfcaToken[]       // 1:N
+  efcaRespuesta   EfcaRespuesta?    // 1:1
+}
+
+// ==========================================
+// 3. ANAMNESIS (DATOS CLÍNICOS PERMANENTES)
+// ==========================================
+
+model Anamnesis {
+  id                String   @id @default(uuid())
+  pacienteId        String   @unique
+  
+  // Perfil Médico
+  condiciones       String[] 
+  alergias          String[] 
+  farmacos          String?
+  suplementos       String?
+
+  // Tipo de Paciente 
+  tipoPaciente      String?  
+  tipoCirugia       String?  
+  fechaCirugia      DateTime?
+  semanasGestacion  Int?
+  usoAnticonceptivos String?
+
+  // Estilo de Vida y Preferencias
+  objetivo          String?
+  estadoHormonal    String?  
+  alimentosTrampa   String?
+  descansoSueno     String?
+  hidratacionDiaria String?
+  consumoTabaco     String?
+  consumoAlcohol    String?
+  ritmoDigestivo    String?
+  sintomasGastro    String[]
+  patronAnsiedad    String?
+  nivelEstres       String?  
+  frecuenciaComidas String?
+
+  nivelActividad    String   
+  entornoEntrenamiento String? 
+  actividadesEspecificas String[]
+  horaAyunas        String?
+  horaDesayuno      String?
+  horaMediaManana   String?
+  horaAlmuerzo      String?
+  horaMediaTarde    String?
+  horaCena          String?
+  textoAyunas       String?
+  textoDesayuno     String?
+  textoMediaManana  String?
+  textoAlmuerzo     String?
+  textoMediaTarde   String?
+  textoCena         String?
+  observaciones     String?
+  alimentosFav      String[] 
+  aversiones        String[] 
+
+  updatedAt         DateTime @updatedAt
+
+  paciente          Paciente @relation(fields: [pacienteId], references: [id], onDelete: Cascade)
+}
+
+// ==========================================
+// 4. MÓDULO DE AGENDA Y CONTROL EVOLUTIVO
+// ==========================================
+
+model Cita {
+  id              String   @id @default(uuid())
+  pacienteId      String
+  nutricionistaId String?
+  sede            Sede
+  tipoCita        String   // "PRIMERA VEZ", "CONTROL"
+  estado          String   // "PROGRAMADA", "COMPLETADA", "CANCELADA"
+  fechaHora       DateTime
+  notasGenerales  String?
+  googleEventId   String?  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Relaciones
+  paciente        Paciente @relation(fields: [pacienteId], references: [id], onDelete: Cascade)
+  nutricionista   Usuario? @relation("NutricionistaCitas", fields: [nutricionistaId], references: [id])
+  evolucion       EvolucionClinica? 
+}
+
+model EvolucionClinica {
+  id                    String   @id @default(uuid())
+  pacienteId            String
+  citaId                String   @unique
+  fechaControl          DateTime @default(now())
+
+  // Métricas Antropométricas 
+  pesoKg                Float
+  porcentajeGrasa       Float?
+  masaMuscularKg        Float?
+  grasaVisceral         Float?
+  porcentajeAgua        Float?
+  edadMetabolica        Int?
+  
+  // Datos Avanzados InBody 770S
+  modeloBalanza         String?
+  anguloFase            Float?
+  aguaIntracelular      Float?
+  aguaExtracelular      Float?
+
+  tmbCalculada          Float?
+  getCalculado          Float?
+
+  // Analisis Segmental (Masa Magra)
+  brazoDerKg            Float?
+  brazoDerPct           Float?
+  brazoIzqKg            Float?
+  brazoIzqPct           Float?
+  troncoKg              Float?
+  troncoPct             Float?
+  piernaDerKg           Float?
+  piernaDerPct          Float?
+  piernaIzqKg           Float?
+  piernaIzqPct          Float?
+
+  // 🌟 NUEVO: Análisis de Grasa Segmental (InBody 770S)
+  brazoDerGrasaKg       Float?
+  brazoDerGrasaPct      Float?
+  brazoIzqGrasaKg       Float?
+  brazoIzqGrasaPct      Float?
+  troncoGrasaKg         Float?
+  troncoGrasaPct        Float?
+  piernaDerGrasaKg      Float?
+  piernaDerGrasaPct     Float?
+  piernaIzqGrasaKg      Float?
+  piernaIzqGrasaPct     Float?
+
+  // Medidas de Cinta Métrica 
+  cinturaCm             Float?
+  caderaCm              Float?
+  abdomenCm             Float?
+  cuelloCm              Float?
+  bustoEspaldaCm        Float?
+
+  createdAt             DateTime @default(now())
+
+  paciente              Paciente          @relation(fields: [pacienteId], references: [id], onDelete: Cascade)
+  cita                  Cita              @relation(fields: [citaId], references: [id])
+  planesGenerados       PlanNutricional[] 
+}
+
+// ==========================================
+// 5. MÓDULO DE GESTIÓN DE DIETAS 
+// ==========================================
+
+model PlanNutricional {
+  id               String   @id @default(uuid())
+  pacienteId       String
+  evolucionId      String?  
+  creadorId        String?
+  objetivoCalorico Float
+  enfoque          String   
+  fechaEmision     DateTime @default(now())
+  isActive         Boolean  @default(true)
+
+  enfoqueDeportivo       String?  
+  ejerciciosPermitidos   Json?    
+  ejerciciosProhibidos   Json?    
+  recomendacionesCocina  Json?    
+  despedidaMotivacional  String?  
+
+  dias             DiaDieta[] 
+
+  paciente         Paciente          @relation(fields: [pacienteId], references: [id], onDelete: Cascade)
+  evolucion        EvolucionClinica? @relation(fields: [evolucionId], references: [id])
+  creador          Usuario?          @relation(fields: [creadorId], references: [id])
+}
+
+model DiaDieta {
+  id        String   @id @default(uuid())
+  planId    String
+  nombreDia String   
+  orden     Int      
+  
+  comidas   ComidaDieta[]
+  plan      PlanNutricional @relation(fields: [planId], references: [id], onDelete: Cascade)
+}
+
+model ComidaDieta {
+  id             String   @id @default(uuid())
+  diaId          String
+  titulo         String   
+  hora           String   
+  orden          Int      
+  
+  kcalTotales    Float
+  proteinaGramos Float
+  carboGramos    Float
+  grasaGramos    Float
+
+  preparacion    String?
+  alimentos      AlimentoDieta[]
+
+  dia            DiaDieta @relation(fields: [diaId], references: [id], onDelete: Cascade)
+}
+
+model AlimentoDieta {
+  id       String   @id @default(uuid())
+  comidaId String
+  nombre   String   
+  cantidad Float    
+  unidad   String   
+  
+  comida   ComidaDieta @relation(fields: [comidaId], references: [id], onDelete: Cascade)
+}
+
+enum NivelActividad {
+  SEDENTARIO
+  LIGERO
+  ACTIVO
+}
+
+enum EstadoPrescripcion {
+  BORRADOR_IA
+  APROBADO
+}
+
+model CatalogoEjercicio {
+  id                 String              @id @default(uuid())
+  nombre             String
+  grupoMuscular      String
+  etiquetasExclusion Json              
+  urlVideoQr         String?
+  detallesPlantilla  PlantillaDetalle[]
+}
+
+model PlantillaBase {
+  id                 String              @id @default(uuid())
+  nombrePlantilla    String
+  objetivoIdeal      String
+  detalles           PlantillaDetalle[]
+}
+
+model PlantillaDetalle {
+  id                 String              @id @default(uuid())
+  plantillaId        String
+  ejercicioId        String
+  seriesBase         Int
+  repsBase           String
+
+  plantilla          PlantillaBase       @relation(fields: [plantillaId], references: [id], onDelete: Cascade)
+  ejercicio          CatalogoEjercicio   @relation(fields: [ejercicioId], references: [id], onDelete: Cascade)
+}
+
+model PrescripcionFinal {
+  id                 String              @id @default(uuid())
+  pacienteId         String
+  estado             EstadoPrescripcion
+  jsonRutinaFinal    Json
+
+  paciente           Paciente            @relation(fields: [pacienteId], references: [id], onDelete: Cascade)
+}
+
+// ==========================================
+// 6. MÓDULO EFCA 
+// ==========================================
+
+model EfcaToken {
+  id               String    @id @default(uuid())
+  pacienteId       String
+  nutricionistaId  String?
+  usado            Boolean   @default(false)
+  expiraEn         DateTime
+  createdAt        DateTime  @default(now())
+
+  paciente         Paciente  @relation(fields: [pacienteId], references: [id], onDelete: Cascade)
+  nutricionista    Usuario?  @relation("NutricionistaEfcaTokens", fields: [nutricionistaId], references: [id])
+
+  @@index([pacienteId, usado, expiraEn])
+}
+
+model EfcaRespuesta {
+  id                      String   @id @default(uuid())
+  pacienteId              String   @unique
+  respuestas              Json     @default("[]")
+  observaciones_clinicas  String?
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
+
+  paciente                Paciente @relation(fields: [pacienteId], references: [id], onDelete: Cascade)
+}
+
+// ==========================================
+// 7. CATÁLOGO DE INGREDIENTES
+// ==========================================
+model Ingrediente {
+  id            String   @id @default(cuid())
+  nombre        String   @unique
+  kcal_100g     Float
+  proteina_100g Float
+  carbo_100g    Float
+  grasa_100g    Float
+  tags          String[]
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([nombre])
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// MODELO: DOCUMENTOS / ARCHIVOS
+// ─────────────────────────────────────────────────────────────────────────────
+model Documento {
+  id          String   @id @default(uuid())
+  pacienteId  String
+  nombre      String
+  url         String
+  categoria   String   
+  fecha       DateTime?
+  createdAt   DateTime @default(now())
+
+  paciente    Paciente @relation(fields: [pacienteId], references: [id], onDelete: Cascade)
+}
+
+// ==========================================
+// 8. CACHÉ DE IA (SWAP INTELIGENTE)
+// ==========================================
+model SwapCache {
+  id               String   @id @default(cuid())
+  queryKey         String   @unique
+  resultadoJSON    String   @db.Text
+  creadoEn         DateTime @default(now())
+}
+
+// ==========================================
+// 9. PLANTILLAS DE DIETAS (BIBLIOTECA)
+// ==========================================
+model PlantillaDieta {
+  id               String   @id @default(cuid())
+  nombre           String
+  enfoque          String   // "Hipertrofia", "Déficit", "Equilibrado"
+  objetivoCalorico Float
+  
+  // Si es null, es una plantilla global del sistema. 
+  // Si tiene ID, le pertenece solo a esa nutricionista.
+  creadorId        String?  
+  
+  // Guardamos la estructura completa de la dieta en un JSON estructurado
+  estructuraJSON   Json     
+  
+  creadoEn         DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  creador          Usuario? @relation(fields: [creadorId], references: [id])
+}
